@@ -2,6 +2,12 @@
 
 No hype. No buzzwords. You already know how to build distributed systems and debug race conditions. This course treats an LLM as a stateless, probabilistic compute node—and shows you how to wrap it in a deterministic, zero-trust software harness.
 
+## Course Walkthrough (2.5 min)
+
+https://github.com/user-attachments/assets/40238e30-fc7f-4007-a4eb-a039034a3898
+
+> Can't see the player? Download [`docs/course-walkthrough.mp4`](docs/course-walkthrough.mp4).
+
 ## 5-Minute Quickstart (Pick Your Interface)
 
 **Terminal-first:**
