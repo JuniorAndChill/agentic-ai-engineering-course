@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 04 — 50% Context Handoff Circuit Breaker</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0b0f17; color: #e6edf3; padding: 24px; }
+  .card { max-width: 900px; margin: 0 auto; background: #131a26; border: 1px solid #283548; border-radius: 8px; padding: 20px; }
+  .bar-wrap { height: 28px; background: #0b0f17; border: 1px solid #283548; border-radius: 6px; overflow: hidden; position: relative; margin: 14px 0; }
+  .bar { height: 100%; width: 0%; transition: width 0.2s, background 0.2s; }
+  .marker { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #f59e0b; }
+  button { background: #192232; color: #e6edf3; border: 1px solid #283548; padding: 8px 14px; border-radius: 6px; cursor: pointer; margin-right: 8px; }
+  .note { color: #8b9bb4; font-size: 13px; line-height: 1.5; }
+  .note a { color: #38bdf8; }
+  pre { background: #0b0f17; border: 1px solid #283548; padding: 12px; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>MOD 04 // Context Window Utilization & 50% Handoff Breaker</h2>
+  <p>Amber line = this course's 50% handoff policy. Trigger a clean handoff before attention degrades.</p>
+  <p class="note">This meter is an illustration, not a measurement. 50% is a deliberately conservative house rule, not a cliff every model falls off. The evidence it rests on: long-context accuracy drops as input grows and when key facts sit mid-context (Liu et al., <a href="https://arxiv.org/abs/2307.03172">"Lost in the Middle"</a>, 2023; Chroma, <a href="https://research.trychroma.com/context-rot">"Context Rot"</a>, 2025). Tune the threshold against your own evals.</p>
+  <div class="bar-wrap"><div class="marker"></div><div class="bar" id="bar"></div></div>
+  <button onclick="stepTurns(12)">+12 Turns (Tool Outputs)</button>
+  <button onclick="handoff()">Execute 50% Handoff (Reset to Clean State)</button>
+  <button onclick="resetSim()">Reset</button>
+  <pre id="status"></pre>
+</div>
+<script>
+let pct = 12, handoffs = 0, notice = "";
+function render() {
+  const bar = document.getElementById("bar");
+  bar.style.width = Math.min(100, pct) + "%";
+  bar.style.background = pct <= 50 ? "#22c55e" : (pct <= 75 ? "#f59e0b" : "#ef4444");
+  const state = pct <= 50 ? "NOMINAL (Within 50% circuit breaker)" : "OVER POLICY (Handoff overdue; quality risk rising with length)";
+  document.getElementById("status").textContent =
+    `Context: ${pct}% | Handoffs Executed: ${handoffs} | Status: ${state}` + (notice ? "\n" + notice : "");
+}
+function stepTurns(n) { pct = Math.min(100, pct + n); notice = ""; render(); }
+function handoff() {
+  // Credit a handoff only when it is due (within 10 points of the threshold or past it).
+  if (pct < 40) { notice = "Handoff not needed yet: you'd pay the re-onboarding cost for no gain."; render(); return; }
+  pct = 14; handoffs++; notice = ""; render();
+}
+function resetSim() { pct = 12; handoffs = 0; notice = ""; render(); }
+render();
+</script>
+</body>
+</html>

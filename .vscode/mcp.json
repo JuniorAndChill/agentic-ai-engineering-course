@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "aci-reference": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["${workspaceFolder}/tool-registry/mcp-servers/reference_mcp_server.py", "--root", "${workspaceFolder}"]
+    }
+  }
+}

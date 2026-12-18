@@ -1,0 +1,74 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Course: Bootstrap Workspace",
+      "type": "shell",
+      "command": "make bootstrap",
+      "problemMatcher": []
+    },
+    {
+      "label": "Course: Launch Interactive Consoles (HTTP)",
+      "type": "shell",
+      "command": "make serve",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Course: Verify Harness (Probes & Gates)",
+      "type": "shell",
+      "command": "make verify-harness",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Course: Run All Checks",
+      "type": "shell",
+      "command": "make test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Mod 01: Run Code vs. ACI Demo",
+      "type": "shell",
+      "command": "make mod1-demo",
+      "problemMatcher": []
+    },
+    {
+      "label": "Mod 02: Verify 8-Part Prompt Contract",
+      "type": "shell",
+      "command": "make mod2-demo",
+      "problemMatcher": []
+    },
+    {
+      "label": "Mod 03: MCP Server Smoke Test",
+      "type": "shell",
+      "command": "make mcp-smoke",
+      "problemMatcher": []
+    },
+    {
+      "label": "Mod 04: Verify 50% Context Circuit Breaker",
+      "type": "shell",
+      "command": "make mod4-demo",
+      "problemMatcher": []
+    },
+    {
+      "label": "Mod 06: Verify Git Worktree Isolation",
+      "type": "shell",
+      "command": "make mod6-demo",
+      "problemMatcher": []
+    },
+    {
+      "label": "Handoff: Create New 50% Checkpoint",
+      "type": "shell",
+      "command": "make new-handoff",
+      "problemMatcher": []
+    }
+  ]
+}

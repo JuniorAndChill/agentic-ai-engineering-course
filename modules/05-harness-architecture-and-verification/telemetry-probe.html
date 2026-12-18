@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 05 — Harness Firing & Gate Verification</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0b0f17; color: #e6edf3; padding: 24px; }
+  .card { max-width: 900px; margin: 0 auto 16px; background: #131a26; border: 1px solid #283548; border-radius: 8px; padding: 20px; }
+  h2 { margin-top: 0; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px; border-bottom: 1px solid #283548; font-family: ui-monospace, monospace; font-size: 13px; }
+  .detail { color: #8b9bb4; font-size: 12px; padding: 0 10px 8px; font-family: ui-monospace, monospace; word-break: break-word; }
+  .pass { color: #22c55e; } .fail { color: #ef4444; } .muted { color: #8b9bb4; }
+  .meta { font-family: ui-monospace, monospace; font-size: 12px; margin: 8px 0 12px; }
+  button { background: #192232; color: #e6edf3; border: 1px solid #283548; padding: 8px 14px; border-radius: 6px; cursor: pointer; margin-top: 12px; }
+  code { background: #0b0f17; border: 1px solid #283548; border-radius: 4px; padding: 1px 5px; }
+  .history { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .dot { width: 14px; height: 14px; border-radius: 3px; }
+  .dot.pass { background: #22c55e; } .dot.fail { background: #ef4444; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>MOD 05 // Harness Firing & Zero-Trust Gate Checklist</h2>
+  <p class="muted">Rows come from the last real run of <code>make verify-harness</code>, read from <code>logs/harness_telemetry.jsonl</code>. The final row is checked by this page itself: it passes only because the page just read and parsed that file.</p>
+  <div class="meta" id="meta">Loading telemetry…</div>
+  <div id="rows"></div>
+  <div class="meta">Recent runs (oldest → newest):</div>
+  <div class="history" id="history"></div>
+  <button id="refresh">Refresh</button>
+</div>
+<div class="card">
+  <h2>Break it for real</h2>
+  <ol>
+    <li>Open <code>tool-registry/mcp-servers/aci_gate.py</code> and follow the <code>[BREAKPOINT]</code> comment (swap <code>realpath</code> for <code>abspath</code>).</li>
+    <li>Run <code>make verify-harness</code>. It should exit non-zero.</li>
+    <li>Come back here. <code>path_gate_blocks_symlink_escape</code> turns red within a few seconds.</li>
+    <li>Restore <code>realpath</code>, re-run, and watch it go green.</li>
+  </ol>
+  <p class="muted">Why this matters: a gate that only blocks <code>../</code> strings looks fine in review and still leaks through a symlink. The probe proves which one you shipped.</p>
+</div>
+<script>
+const LOG_URL = "../../logs/harness_telemetry.jsonl";
+const rowsEl = document.getElementById("rows");
+const metaEl = document.getElementById("meta");
+const historyEl = document.getElementById("history");
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+async function load() {
+  let text;
+  try {
+    const res = await fetch(LOG_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    text = await res.text();
+  } catch (err) {
+    rowsEl.replaceChildren();
+    historyEl.replaceChildren();
+    metaEl.className = "meta fail";
+    metaEl.textContent = location.protocol === "file:"
+      ? "Browsers block reading local files from file://. Run `make serve` and open this page through http://127.0.0.1:8080."
+      : "No telemetry yet (" + err.message + "). Run `make verify-harness`, then Refresh.";
+    return;
+  }
+  const runs = text.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  if (!runs.length) { metaEl.textContent = "Telemetry file is empty. Run `make verify-harness`."; return; }
+  const last = runs[runs.length - 1];
+  metaEl.className = "meta " + (last.all_passed ? "pass" : "fail");
+  metaEl.textContent = `Last run: ${last.ts}  |  ${last.all_passed ? "ALL CHECKS PASSED" : "HARNESS FAILED"}  |  ${runs.length} runs logged`;
+
+  rowsEl.replaceChildren();
+  const checks = Object.entries(last.checks || {});
+  // Not from the log: a run can't record whether its own record was written.
+  // This page just fetched and parsed the line, which is the evidence for this row.
+  checks.push(["telemetry_readable_by_console", true]);
+  checks.forEach(([name, ok], i) => {
+    const row = el("div", "row");
+    row.append(el("span", "", `${i + 1}. ${name}`), el("span", ok ? "pass" : "fail", ok ? "PASS" : "FAIL"));
+    rowsEl.append(row);
+    const detail = (last.details || {})[name];
+    if (detail && !ok) rowsEl.append(el("div", "detail", detail));
+  });
+
+  historyEl.replaceChildren(...runs.slice(-30).map(r => {
+    const d = el("div", "dot " + (r.all_passed ? "pass" : "fail"));
+    d.title = r.ts;
+    return d;
+  }));
+}
+
+document.getElementById("refresh").addEventListener("click", load);
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>

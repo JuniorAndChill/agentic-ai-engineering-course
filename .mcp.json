@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "aci-reference": {
+      "command": "python3",
+      "args": ["tool-registry/mcp-servers/reference_mcp_server.py"]
+    }
+  }
+}

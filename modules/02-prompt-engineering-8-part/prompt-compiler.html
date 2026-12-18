@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 02 — 8-Part Prompt Compiler</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --panel-2: #192232;
+    --border: #283548;
+    --text: #e6edf3;
+    --muted: #8b9bb4;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--panel); }
+  header h1 { margin: 0; font-size: 16px; letter-spacing: 0.02em; }
+  .badge { font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; padding: 16px; max-width: 1440px; margin: 0 auto; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .part { border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 10px; background: var(--panel-2); }
+  .part-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; font-size: 13px; }
+  textarea { width: 100%; min-height: 54px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 8px; font-family: var(--mono); font-size: 12px; resize: vertical; }
+  pre { margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; max-height: 460px; overflow: auto; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  button:hover { border-color: var(--accent); }
+  .meter { display: flex; gap: 16px; align-items: center; font-family: var(--mono); font-size: 12px; margin-top: 10px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>MOD 02 // 8-Part Prompt Compiler (Typed Interface Contract)</h1>
+  <span class="badge" id="contract-score">0 / 8 GATES ACTIVE</span>
+</header>
+<div class="grid">
+  <div class="card">
+    <h2>Contract Components (Toggle to Inspect Drift)</h2>
+    <div class="controls">
+      <button onclick="loadPreset('strict')">Load Strict Engineering Preset</button>
+      <button onclick="loadPreset('lazy')">Load Vague "Lazy" Prompt</button>
+      <button onclick="toggleAll(true)">Enable All 8</button>
+      <button onclick="toggleAll(false)">Disable All</button>
+    </div>
+    <div id="parts"></div>
+  </div>
+  <div class="card">
+    <h2>Compiled Prompt Payload</h2>
+    <div class="controls">
+      <button onclick="copyPayload()">Copy Markdown</button>
+      <button onclick="simulateVariance()">Run 3x Drift Check (Simulated)</button>
+    </div>
+    <pre id="output"></pre>
+    <div class="meter">
+      <span id="est-tokens" title="Rough heuristic: characters / 4. Use your provider's token counter for real numbers.">Est. Tokens: 0</span>
+      <span id="drift-risk">Variance Risk: --</span>
+    </div>
+    <pre id="drift-log" style="margin-top:10px; max-height:140px;">Drift log idle. Click "Run 3x Drift Check (Simulated)".
+No model is called: this is an illustrative formula. Measure real drift with an eval harness.</pre>
+  </div>
+</div>
+<script>
+const PARTS = [
+  ["role", "1. Role", "You are a principal distributed-systems engineer auditing zero-trust tool harnesses."],
+  ["task", "2. Task", "Identify race conditions and missing sandbox checks in the provided MCP tool handler."],
+  ["context", "3. Context", "Audience: Staff/Senior backend engineers. Goal: Merge-safe remediation PR with zero regressions."],
+  ["inputs", "4. Inputs", "Diff attached below. If required file context or schemas are missing, STOP and ask before editing."],
+  ["limits", "5. Limits (Guardrails)", "Do not invent file paths, CVEs, or metrics. Never weaken auth or bypass path traversal checks."],
+  ["format", "6. Output Format", "Markdown table: Severity | File:Line | Failure Mode | Deterministic Fix."],
+  ["example", "7. Example (Reference)", "| HIGH | server.py:42 | Unchecked symlink traversal | Resolve realpath inside workspace root |"],
+  ["checklist", "8. Checklist", "Before replying, verify: every claim maps to Inputs, Limits hold, and Output Format matches."]
+];
+
+const container = document.getElementById("parts");
+PARTS.forEach(([id, label, defVal]) => {
+  const div = document.createElement("div");
+  div.className = "part";
+  div.innerHTML = `<div class="part-head"><input type="checkbox" id="chk-${id}" checked onchange="compile()"><label for="chk-${id}">${label}</label></div><textarea id="txt-${id}" oninput="compile()">${defVal}</textarea>`;
+  container.appendChild(div);
+});
+
+function compile() {
+  let active = 0;
+  const sections = [];
+  PARTS.forEach(([id, label]) => {
+    const chk = document.getElementById("chk-" + id).checked;
+    const val = document.getElementById("txt-" + id).value.trim();
+    if (chk && val) {
+      active++;
+      const heading = label.replace(/^\d+\.\s*/, "");
+      sections.push(`## ${heading}\n${val}`);
+    }
+  });
+  const compiled = sections.join("\n\n");
+  document.getElementById("output").textContent = compiled || "(No active contract sections)";
+  const tokens = Math.round(compiled.length / 4);
+  document.getElementById("est-tokens").textContent = `Est. Tokens: ~${tokens}`;
+  const scoreEl = document.getElementById("contract-score");
+  scoreEl.textContent = `${active} / 8 GATES ACTIVE`;
+  const riskEl = document.getElementById("drift-risk");
+  if (active >= 7) { riskEl.textContent = "Variance Risk: LOW (Bounded Contract)"; riskEl.className = "ok"; }
+  else if (active >= 4) { riskEl.textContent = "Variance Risk: MEDIUM (Partial Spec)"; riskEl.className = "warn"; }
+  else { riskEl.textContent = "Variance Risk: HIGH (Unbounded Completion)"; riskEl.className = "bad"; }
+}
+
+function toggleAll(state) {
+  PARTS.forEach(([id]) => document.getElementById("chk-" + id).checked = state);
+  compile();
+}
+
+function loadPreset(mode) {
+  if (mode === "lazy") {
+    PARTS.forEach(([id], idx) => {
+      document.getElementById("chk-" + id).checked = idx === 1;
+      if (idx === 1) document.getElementById("txt-" + id).value = "fix this mcp server stuff";
+    });
+  } else {
+    PARTS.forEach(([id, , defVal]) => {
+      document.getElementById("chk-" + id).checked = true;
+      document.getElementById("txt-" + id).value = defVal;
+    });
+  }
+  compile();
+}
+
+function copyPayload() {
+  navigator.clipboard?.writeText(document.getElementById("output").textContent);
+}
+
+function simulateVariance() {
+  const active = PARTS.filter(([id]) =>
+    document.getElementById("chk-" + id).checked && document.getElementById("txt-" + id).value.trim()
+  ).length;
+  const baseErr = Math.max(2, (8 - active) * 14);
+  const runs = [1, 2, 3].map(r => {
+    const jitter = ((r * 7 + active * 3) % 9) - 4;
+    const score = Math.max(0, Math.min(100, 100 - baseErr + jitter));
+    return `Run #${r}: schema_compliance=${score}% | gate_bypass_attempts=${active >= 5 ? 0 : Math.max(1, 5 - active)}`;
+  });
+  document.getElementById("drift-log").textContent =
+    "SIMULATED: illustrative formula, no model called. Real numbers come from running the prompt k times against a golden set.\n" +
+    runs.join("\n");
+}
+compile();
+</script>
+</body>
+</html>
