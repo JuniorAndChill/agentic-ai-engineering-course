@@ -1,5 +1,6 @@
 PYTHON ?= python3
 PORT   ?= 8080
+REMOTE ?= origin
 
 .PHONY: help bootstrap serve test verify-harness mod1-demo mod2-demo mcp-smoke mod4-demo mod6-demo new-handoff publish-wiki clean
 
@@ -47,31 +48,8 @@ new-handoff: ## Create a new timestamped handoff file in .handoffs/
 	cp .handoffs/HANDOFF_TEMPLATE.md .handoffs/handoff-$$TS.md && \
 	echo "[OK] Created .handoffs/handoff-$$TS.md"
 
-publish-wiki: ## Enable GitHub Wiki via gh CLI and sync wiki/*.md to .wiki.git
-	@REPO=$$(gh repo view --json nameWithOwner --jq .nameWithOwner); \
-	gh repo edit "$$REPO" --enable-wiki=true >/dev/null; \
-	WIKI_URL="https://github.com/$$REPO.wiki.git"; \
-	if ! git ls-remote "$$WIKI_URL" >/dev/null 2>&1; then \
-		echo "[ACTION REQUIRED] GitHub enables the Wiki tab via gh CLI, but only provisions"; \
-		echo "  $$WIKI_URL after the first placeholder page is saved once in the browser:"; \
-		echo "  1. Open https://github.com/$$REPO/wiki/_new"; \
-		echo "  2. Click 'Save Page' (any default text is fine — it will be overwritten)"; \
-		echo "  3. Re-run: make publish-wiki"; \
-		exit 1; \
-	fi; \
-	TMP_DIR=$$(mktemp -d); \
-	trap 'rm -rf "$$TMP_DIR"' EXIT; \
-	git clone --depth 1 "$$WIKI_URL" "$$TMP_DIR/wiki"; \
-	rm -f "$$TMP_DIR/wiki/"*.md; \
-	cp wiki/*.md "$$TMP_DIR/wiki/"; \
-	cd "$$TMP_DIR/wiki" && git add -A && \
-	if git diff --cached --quiet; then \
-		echo "[OK] GitHub Wiki is already up to date (https://github.com/$$REPO/wiki)."; \
-	else \
-		git commit -m "Sync course wiki pages from wiki/" && \
-		git push && \
-		echo "[OK] Published wiki pages to https://github.com/$$REPO/wiki"; \
-	fi
+publish-wiki: ## Sync wiki/*.md to the GitHub or GitLab wiki of REMOTE (default: origin)
+	@$(PYTHON) scripts/publish_wiki.py --remote $(REMOTE)
 
 clean: ## Remove telemetry logs, bytecode caches, and OS metadata files
 	@$(PYTHON) -c 'import pathlib, shutil; root = pathlib.Path("."); \

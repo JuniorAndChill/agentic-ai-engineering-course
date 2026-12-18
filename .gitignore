@@ -67,3 +67,7 @@ CLAUDE.local.md
 worktrees/
 *.orig
 *.rej
+
+# Session handoffs stay local; only the template is shared
+.handoffs/*
+!.handoffs/HANDOFF_TEMPLATE.md

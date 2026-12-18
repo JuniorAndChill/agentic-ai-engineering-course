@@ -1,0 +1,21 @@
+# GitLab CI mirror of .github/workflows/ci.yml: runs `make bootstrap test`.
+# GitLab.com shared runners are Linux-only on the free tier, so the Python 3.9
+# floor that GitHub tests on macOS is covered here with the python:3.9 image.
+# The official python images (Debian, non-slim) already ship git and make.
+workflow:
+  rules:
+    # Run for merge requests, and for branch pushes that have no open MR,
+    # so a push to an MR branch does not start two pipelines.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+test:
+  image: python:${PYTHON_VERSION}
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.9", "3.10", "3.13"]
+  script:
+    - make bootstrap test PYTHON=python

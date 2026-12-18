@@ -6,7 +6,7 @@ No hype. No buzzwords. You already know how to build distributed systems and deb
 
 https://github.com/user-attachments/assets/40238e30-fc7f-4007-a4eb-a039034a3898
 
-> Can't see the player? Download [`docs/course-walkthrough.mp4`](docs/course-walkthrough.mp4).
+> The player above shows on GitHub. On GitLab (or if it doesn't load), open [`docs/course-walkthrough.mp4`](docs/course-walkthrough.mp4), which plays in the file viewer.
 
 ## 5-Minute Quickstart (Pick Your Interface)
 
@@ -15,7 +15,7 @@ https://github.com/user-attachments/assets/40238e30-fc7f-4007-a4eb-a039034a3898
 cd agentic-ai-engineering-course   # after cloning or unzipping
 make bootstrap
 make verify-harness   # Spawns the MCP server over stdio and proves the gates hold
-make test             # Every runnable check across Modules 01-06 (what CI runs)
+make test             # Every runnable check across Modules 01-06 (what GitHub Actions and GitLab CI run)
 ```
 
 **VS Code / GUI:**
@@ -34,6 +34,9 @@ make test             # Every runnable check across Modules 01-06 (what CI runs)
 | **[06](modules/06-team-federation-and-identity/README.md)** | **Identity, Zero-Trust Gates** & Team Federation | `make mod6-demo` ([Git worktrees + live MCP isolation](modules/06-team-federation-and-identity/README.md)) |
 
 **Debugging Reference:** [`docs/FAILURE_TAXONOMY.md`](docs/FAILURE_TAXONOMY.md) — bottom-up triage tree separating gate/identity, ACI contract, context rot, and prompt drift.
+
+## Hosting on GitHub or GitLab
+The repo works the same on both. CI runs `make bootstrap test` from `.github/workflows/ci.yml` on GitHub and from `.gitlab-ci.yml` on GitLab. `make publish-wiki` pushes `wiki/` to the wiki of whichever host `origin` points at (use `make publish-wiki REMOTE=<name>` for another remote).
 
 ## Ground Rules for This Repo
 1. **Everything runs locally.** Interactive HTML consoles have zero external CDN dependencies.

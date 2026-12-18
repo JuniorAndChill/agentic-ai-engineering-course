@@ -23,7 +23,7 @@ cd agentic-ai-engineering-course
 
 make bootstrap        # Verifies Python >= 3.9, Git, and creates .handoffs/ and logs/
 make verify-harness   # Spawns reference_mcp_server.py over stdio and runs 14 gate probes
-make test             # Runs all checks across Modules 01-06 (identical to GitHub Actions CI)
+make test             # Runs all checks across Modules 01-06 (identical to GitHub Actions and GitLab CI)
 ```
 
 ---
@@ -79,7 +79,7 @@ Available consoles once running:
 | `make mod6-demo` | Build temporary `git worktree` checkouts and prove cross-worktree & credential isolation |
 | `make new-handoff` | Stamp a fresh `.handoffs/handoff-YYYYMMDD-HHMMSS.md` checkpoint from `HANDOFF_TEMPLATE.md` |
 | `make serve` | Start a local HTTP server bound to `127.0.0.1:8080` for HTML consoles |
-| `make publish-wiki` | Sync the `wiki/` markdown pages to the repository's GitHub Wiki (`.wiki.git`) |
+| `make publish-wiki` | Sync the `wiki/` markdown pages to the GitHub or GitLab wiki (`.wiki.git`) of `origin`, or of `REMOTE=<name>` |
 | `make clean` | Delete `logs/*.jsonl`, `__pycache__`, and OS metadata artifacts |
 
 ---

@@ -62,8 +62,8 @@ Instead of relying on 90%+ auto-compaction of a polluted transcript, agents stop
 3. `## Remaining Queue (Next Agent)` — ordered next actions.
 4. `## Active Constraints & "Do Not Touch"` — invariants that must survive session rotation.
 
-### 4. Merge Gate Probes (`make test` & `.github/workflows/ci.yml`)
-GitHub Actions runs `make bootstrap test` across a multi-OS Python matrix (`ubuntu-latest` Python 3.10 & 3.13; `macos-latest` Python 3.9 & 3.13). Any drift between `TOOLS`, `HANDLERS`, `tools/list`, `aci_tool_contract.json`, path gates, or `WRITE_TOOL_ALLOWLIST` fails the build deterministically before merge.
+### 4. Merge Gate Probes (`make test`, `.github/workflows/ci.yml` & `.gitlab-ci.yml`)
+GitHub Actions runs `make bootstrap test` across a multi-OS Python matrix (`ubuntu-latest` Python 3.10 & 3.13; `macos-latest` Python 3.9 & 3.13). GitLab CI runs the same command in `python:3.9`, `python:3.10` and `python:3.13` Linux containers. Any drift between `TOOLS`, `HANDLERS`, `tools/list`, `aci_tool_contract.json`, path gates, or `WRITE_TOOL_ALLOWLIST` fails the build deterministically before merge.
 
 ---
 
@@ -72,6 +72,7 @@ GitHub Actions runs `make bootstrap test` across a multi-OS Python matrix (`ubun
 ```text
 agentic-ai-engineering-course/
 ├── .github/workflows/ci.yml          # Multi-OS (Ubuntu/macOS, Python 3.9-3.13) CI gate
+├── .gitlab-ci.yml                    # Same gate on GitLab CI (Linux, Python 3.9-3.13)
 ├── .handoffs/HANDOFF_TEMPLATE.md     # 50% context rotation state template
 ├── .mcp.json                         # Claude Code project-scoped MCP registration
 ├── .vscode/
@@ -93,6 +94,7 @@ agentic-ai-engineering-course/
 │   │   └── verify_harness.py         # Subprocess black-box harness probe & allowlist gate
 │   └── schemas/
 │       └── aci_tool_contract.json    # Required schema for every registered tool
-├── wiki/                             # GitHub Wiki markdown source (synced via `make publish-wiki`)
+├── scripts/publish_wiki.py           # Renders wiki/ for GitHub or GitLab and pushes it
+├── wiki/                             # Wiki markdown source for GitHub or GitLab (synced via `make publish-wiki`)
 └── Makefile                          # Course command entrypoint
 ```
