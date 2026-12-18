@@ -22,7 +22,9 @@ from __future__ import annotations
 
 import argparse
 import re
+import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -98,7 +100,14 @@ def render(kind: str, web_url: str) -> dict[str, str]:
 def write_pages(pages: dict[str, str], dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     for name, body in pages.items():
-        (dest / name).write_text(body, encoding="utf-8")
+        # Always LF, even on Windows, so the wiki repo does not churn line endings.
+        (dest / name).write_bytes(body.encode("utf-8"))
+
+
+def _force_remove(func, path, _exc):
+    """Windows marks Git object files read-only; clear the bit and retry."""
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 
 def first_page_help(kind: str, web_url: str) -> str:
@@ -152,7 +161,8 @@ def main() -> int:
         print(first_page_help(kind, web_url))
         return 1
 
-    with tempfile.TemporaryDirectory() as tmp:
+    tmp = tempfile.mkdtemp()
+    try:
         clone = Path(tmp) / "wiki"
         subprocess.run(["git", "clone", "--depth", "1", wiki_url, str(clone)], check=True)
         for old in clone.glob("*.md"):
@@ -164,6 +174,8 @@ def main() -> int:
             return 0
         run("git", "commit", "-m", "Sync course wiki pages from wiki/", cwd=clone)
         subprocess.run(["git", "push"], cwd=clone, check=True)
+    finally:
+        shutil.rmtree(tmp, onerror=_force_remove)
     print(f"[OK] Published {len(pages)} wiki pages to {wiki_web}")
     return 0
 
